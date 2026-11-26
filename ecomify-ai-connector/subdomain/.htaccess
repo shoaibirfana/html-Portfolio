@@ -1,0 +1,8 @@
+# Route every request on mcp.teamecomify.com to index.php (overrides the
+# WordPress rules of the parent directory).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^ index.php [L]
+</IfModule>

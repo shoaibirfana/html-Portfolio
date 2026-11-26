@@ -8,6 +8,7 @@
  * Requires PHP: 7.4
  *
  * MCP endpoint (Streamable HTTP, JSON responses, no auth):
+ *   https://mcp.teamecomify.com/mcp   (recommended; see subdomain/index.php)
  *   https://teamecomify.com/wp-json/ecomify/v1/mcp
  */
 
@@ -118,7 +119,7 @@ final class Ecomify_AI_Connector {
 				array(
 					'name'     => 'Team Ecomify AI Connector',
 					'version'  => self::VERSION,
-					'endpoint' => rest_url( 'ecomify/v1/mcp' ),
+					'endpoint' => defined( 'ECOMIFY_MCP_PUBLIC_URL' ) ? ECOMIFY_MCP_PUBLIC_URL : 'https://mcp.teamecomify.com/mcp',
 					'info'     => 'MCP server (Streamable HTTP). Add this URL as a custom connector in Claude or ChatGPT.',
 				)
 			);
