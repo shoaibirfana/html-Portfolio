@@ -595,6 +595,15 @@ final class Ecomify_AI_Connector {
 			arsort( $scored );
 		}
 
+		if ( empty( $scored ) && $entries && ! $qt ) {
+			// Questions made only of common words ("who is Team Ecomify?") get the About answers.
+			foreach ( $entries as $i => $e ) {
+				if ( isset( $e['id'] ) && 0 === strpos( (string) $e['id'], 'about-' ) ) {
+					$scored[ $i ] = 1.0;
+				}
+			}
+		}
+
 		$top = array_slice( $scored, 0, $max, true );
 		if ( empty( $top ) ) {
 			return self::ok(
@@ -613,7 +622,9 @@ final class Ecomify_AI_Connector {
 			}
 			$e     = $entries[ $idx ];
 			$out[] = '## ' . $i++ . '. ' . ( isset( $e['question'] ) ? $e['question'] : '' ) . ( ! empty( $e['category'] ) ? ' [' . $e['category'] . ']' : '' );
-			$out[] = self::redact_prices( isset( $e['answer'] ) ? (string) $e['answer'] : '' );
+			// The knowledge base is curated (no agency fees), so client results and
+			// Amazon fee figures are shown as written.
+			$out[] = isset( $e['answer'] ) ? (string) $e['answer'] : '';
 			if ( ! empty( $e['source_url'] ) ) {
 				$out[] = 'Source: ' . esc_url_raw( $e['source_url'] );
 			}
