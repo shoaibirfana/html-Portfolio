@@ -1,0 +1,678 @@
+<title>Ecomify AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: fixed navy tool rail + scrolling workspace; each tool is one view routed by #hash. */
+:root{
+  --bg:#F3F7F5; --surface:#FFFFFF; --surface-2:#F7FAF9; --ink:#1D2630; --muted:#5A6A70; --line:#DDE8E3;
+  --brand:#3DB697; --brand-ink:#07835A; --brand-soft:#E4F4EE;
+  --rail:#1D2630; --rail-ink:#C9D8D3; --rail-active:#2A3743;
+  --good:#1F9D6B; --good-soft:#E3F5EC; --warn:#B9770E; --warn-soft:#FBF0DC; --bad:#C8453B; --bad-soft:#FBE7E5;
+  --font-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --font-body:'DM Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:12px; --shadow:0 1px 2px rgba(29,38,48,.05),0 4px 16px rgba(29,38,48,.05);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161B; --surface:#172028; --surface-2:#1B2530; --ink:#E6EEEB; --muted:#93A4A2; --line:#263441;
+  --brand:#3DB697; --brand-ink:#62D5B5; --brand-soft:#173A31;
+  --rail:#0C1115; --rail-ink:#B5C6C1; --rail-active:#1B2630;
+  --good:#45C08C; --good-soft:#163A2B; --warn:#E3A33B; --warn-soft:#3A2D15; --bad:#EF7468; --bad-soft:#3D1F1C;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161B; --surface:#172028; --surface-2:#1B2530; --ink:#E6EEEB; --muted:#93A4A2; --line:#263441;
+  --brand:#3DB697; --brand-ink:#62D5B5; --brand-soft:#173A31;
+  --rail:#0C1115; --rail-ink:#B5C6C1; --rail-active:#1B2630;
+  --good:#45C08C; --good-soft:#163A2B; --warn:#E3A33B; --warn-soft:#3A2D15; --bad:#EF7468; --bad-soft:#3D1F1C;
+  --shadow:0 1px 2px rgba(0,0,0,.3); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.65rem} h2{font-size:1.15rem} h3{font-size:1rem}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--font-mono);font-size:.85em}
+
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100%}
+.rail{background:var(--rail);color:var(--rail-ink);padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 8px;color:#fff;font-family:var(--font-display);font-weight:700;font-size:1.15rem}
+.brand small{display:block;font-family:var(--font-body);font-weight:500;font-size:.72rem;color:var(--rail-ink);letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:#7F928E;padding:10px 10px 4px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--rail-ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--rail-active);color:#fff}
+.nav a[aria-current="page"]{background:var(--rail-active);color:#fff;box-shadow:inset 3px 0 0 var(--brand)}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav .tag{margin-left:auto;font-size:.65rem;background:var(--brand);color:#06281E;border-radius:999px;padding:1px 7px;font-weight:700}
+.rail-card{margin-top:auto;background:var(--rail-active);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:.86rem}
+.rail-card b{color:#fff}
+.meter{height:6px;border-radius:6px;background:#33434F;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brand)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding-block:12px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.menu-btn{display:none}
+.search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:520px}
+.search input{border:0;background:transparent;outline:0;width:100%;min-width:0}
+.top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.mkt{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#06281E;display:grid;place-items:center;font-weight:700;flex:none}
+
+.content{padding-block:24px 48px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px;max-width:1240px;width:100%}
+.view-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.view-head p{color:var(--muted);margin-top:6px;max-width:62ch}
+.sample{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:3px 10px;letter-spacing:.02em}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panel-head p{color:var(--muted);font-size:.88rem}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.kpi .value{font-family:var(--font-display);font-size:1.6rem;font-weight:600}
+.delta{font-size:.82rem;font-weight:600}
+.up{color:var(--good)} .down{color:var(--bad)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:9px 16px;font-weight:600;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--brand)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#06281E}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.small{padding:6px 11px;font-size:.85rem}
+.btn.ghost{background:transparent}
+
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:.82rem;font-weight:600;color:var(--muted)}
+.input,select.input,textarea.input{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+.input:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row .field{flex:1 1 160px}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface-2);font-weight:600;position:sticky;top:0}
+th button{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit}
+tbody tr:hover td{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.prod{display:flex;align-items:center;gap:10px;white-space:normal;min-width:240px}
+.thumb{width:36px;height:36px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:.7rem;font-weight:700;color:#06281E}
+
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:600}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.brand{background:var(--brand-soft);color:var(--brand-ink)}
+.score{display:inline-grid;place-items:center;min-width:38px;height:26px;border-radius:7px;font-weight:700;font-size:.82rem}
+
+.tabs{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+.list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.fix{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.sev{width:8px;align-self:stretch;border-radius:4px}
+.sev.high{background:var(--bad)} .sev.med{background:var(--warn)} .sev.low{background:var(--brand)}
+.fix p{color:var(--muted);font-size:.88rem;margin-top:3px}
+.impact{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.ring{--p:62;width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--c,var(--warn)) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:none}
+.ring div{width:104px;height:104px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center}
+.ring b{font-family:var(--font-display);font-size:2rem;display:block;line-height:1}
+.ring span{font-size:.75rem;color:var(--muted)}
+
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;background:var(--surface-2)}
+.drop.loaded{border-color:var(--brand);background:var(--brand-soft)}
+
+.cta-band{background:var(--rail);color:#E9F2EF;border-radius:var(--r);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cta-band p{color:#B8CAC5;font-size:.9rem;margin-top:2px}
+
+.chat{display:flex;flex-direction:column;height:min(640px,calc(100vh - 220px));min-height:420px}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:4px 2px 12px}
+.msg{max-width:78%;padding:12px 14px;border-radius:14px;font-size:.93rem;white-space:pre-line}
+.msg.user{align-self:flex-end;background:var(--brand);color:#06281E;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.86rem}
+.chip:hover{border-color:var(--brand);color:var(--brand-ink)}
+.composer{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.typing{color:var(--muted);font-size:.85rem}
+
+.connect{display:flex;flex-direction:column;gap:10px}
+.logo-tile{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;color:#fff;flex:none}
+.status-line{display:flex;align-items:center;gap:10px}
+.copybox{display:flex;gap:8px;align-items:center;background:var(--surface-2);border:1px dashed var(--brand);border-radius:10px;padding:8px 10px}
+.copybox code{flex:1;min-width:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:.85rem;color:var(--brand-ink)}
+
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:max(20px,env(safe-area-inset-right,0px));background:var(--rail);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:30;font-weight:500;max-width:calc(100vw - 40px)}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.stack{display:flex;flex-direction:column;gap:10px}
+.hr{height:1px;background:var(--line)}
+
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:fixed;inset:0 auto 0 0;width:270px;z-index:40;transform:translateX(-100%);transition:transform .2s ease;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px))}
+  .rail.open{transform:none}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35}
+  .menu-btn{display:inline-flex}
+  .g3,.g2{grid-template-columns:minmax(0,1fr)}
+  .mkt,.hide-sm{display:none}
+  .msg{max-width:92%}
+}
+@media (max-width:520px){.g4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi .value{font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app">
+  <aside class="rail" id="rail" aria-label="Main navigation">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 6l15 2 2 12z" fill="#5ED3B3"/><path d="M3 6l15 2-6 10z" fill="#07835A"/><path d="M37 6l-15 2-2 12z" fill="#07835A"/><path d="M37 6l-15 2 6 10z" fill="#5ED3B3"/><path d="M20 21l-5 5 5 12z" fill="#5ED3B3"/><path d="M20 21l5 5-5 12z" fill="#07835A"/></svg>
+      <div>Ecomify AI<small>by Team Ecomify</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-view="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="#assistant" data-view="assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>AI Assistant<span class="tag">AI</span></a>
+      <div class="nav-label">Research</div>
+      <a href="#products" data-view="products"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Product Research</a>
+      <a href="#keywords" data-view="keywords"><svg viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="18" cy="7" r="2"/></svg>Keyword Research</a>
+      <div class="nav-label">Optimize</div>
+      <a href="#listing" data-view="listing"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Listing Audit</a>
+      <a href="#ppc" data-view="ppc"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16l4-5 3 3 5-7"/></svg>PPC Audit</a>
+      <a href="#profit" data-view="profit"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/></svg>Profit Calculator</a>
+      <div class="nav-label">Account</div>
+      <a href="#connect" data-view="connect"><svg viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Connections</a>
+    </nav>
+    <div class="rail-card">
+      <b>Free plan</b>
+      <span>2 of 3 audits used this month</span>
+      <div class="meter"><i style="width:66%"></i></div>
+      <a class="btn primary small" href="#plans" data-view-link="plans">See Pro plans</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn small menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">Menu</button>
+      <label class="search" for="globalSearch">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>
+        <input id="globalSearch" placeholder="Search a product, keyword or ASIN…" autocomplete="off">
+      </label>
+      <div class="top-actions">
+        <select class="mkt" id="marketplace" aria-label="Marketplace"><option>🇺🇸 Amazon.com</option><option>🇬🇧 Amazon.co.uk</option><option>🇨🇦 Amazon.ca</option><option>🇦🇪 Amazon.ae</option><option>🇩🇪 Amazon.de</option></select>
+        <div class="avatar" aria-label="Signed in as Muaz">M</div>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+
+      <!-- DASHBOARD -->
+      <section data-section="dashboard">
+        <div class="stack" style="gap:20px">
+          <div class="view-head">
+            <div><h1>Good morning, Muaz</h1><p>Here is what Ecomify AI found in your account this week, ranked by how much money each fix is worth.</p></div>
+            <span class="sample">Sample data</span>
+          </div>
+          <div class="grid g4">
+            <div class="kpi"><span class="label">Sales (30d)</span><span class="value num">$48,210</span><span class="delta up">▲ 12.4% vs last 30d</span></div>
+            <div class="kpi"><span class="label">Ad spend</span><span class="value num">$9,860</span><span class="delta down">▲ 18.1% spend growth</span></div>
+            <div class="kpi"><span class="label">ACoS / TACoS</span><span class="value num">34.2% / 20.5%</span><span class="delta down">Target ACoS 25%</span></div>
+            <div class="kpi"><span class="label">Money found</span><span class="value num" style="color:var(--brand-ink)">$2,940/mo</span><span class="delta up">7 fixes ready</span></div>
+          </div>
+          <div class="split">
+            <div class="panel">
+              <div class="panel-head"><div><h2>Top fixes this week</h2><p>Approve a fix and Ecomify AI applies it in Amazon for you.</p></div><a class="btn small" href="#ppc">Open PPC audit</a></div>
+              <ul class="list">
+                <li class="fix"><span class="sev high"></span><div><b>Add 14 negative keywords</b><p>Search terms with 0 orders spent $1,120 last month.</p></div><span class="impact up">+$1,120/mo</span></li>
+                <li class="fix"><span class="sev high"></span><div><b>Lower bids on 9 high-ACoS targets</b><p>ACoS above 60% on "garlic crusher", "mincer tool" and 7 more.</p></div><span class="impact up">+$860/mo</span></li>
+                <li class="fix"><span class="sev med"></span><div><b>Move 6 winning terms to exact match</b><p>Converting at 18% in auto campaigns with no bid control.</p></div><span class="impact up">+$540/mo</span></li>
+                <li class="fix"><span class="sev low"></span><div><b>Rewrite main listing title</b><p>Main keyword "garlic press" is missing from the first 80 characters.</p></div><span class="impact up">+$420/mo</span></li>
+              </ul>
+            </div>
+            <div class="stack" style="gap:16px">
+              <div class="panel">
+                <h2>Account health</h2>
+                <div class="status-line"><span class="pill good">● Healthy</span><span class="muted small">Order defect rate 0.21%</span></div>
+                <div class="status-line"><span class="pill warn">● Watch</span><span class="muted small">2 listings may get suppressed (missing images)</span></div>
+                <div class="status-line"><span class="pill good">● OK</span><span class="muted small">Inventory: 41 days of cover</span></div>
+              </div>
+              <div class="panel">
+                <h2>Quick start</h2>
+                <div class="chips">
+                  <a class="chip" href="#keywords">Find keywords</a>
+                  <a class="chip" href="#products">Find a product</a>
+                  <a class="chip" href="#listing">Audit a listing</a>
+                  <a class="chip" href="#assistant">Ask the AI</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="cta-band"><div><b>Rather have experts do it?</b><p>Team Ecomify's PPC and listing specialists can apply every fix for you.</p></div><a class="btn primary" href="#assistant" data-ask="Book a free consultation with Team Ecomify">Book a free consultation</a></div>
+        </div>
+      </section>
+
+      <!-- AI ASSISTANT -->
+      <section data-section="assistant" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>AI Assistant</h1><p>Ask in plain words. The assistant runs the right tools for you and shows its answer with the data behind it.</p></div><span class="sample">Demo replies</span></div>
+          <div class="panel chat">
+            <div class="msgs" id="msgs" aria-live="polite"></div>
+            <div class="chips" id="suggest"></div>
+            <form class="composer" id="composer">
+              <label for="chatInput" class="hide-sm" hidden>Message</label>
+              <input class="input" id="chatInput" placeholder="e.g. Find low-competition keywords for a silicone garlic peeler" autocomplete="off">
+              <button class="btn primary" type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRODUCT RESEARCH -->
+      <section data-section="products" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Product Research</h1><p>Find products with real demand and beatable competition. Opportunity score weighs sales, reviews, price and listing quality.</p></div><span class="sample">Sample data</span></div>
+          <div class="panel">
+            <div class="row">
+              <div class="field"><label for="pq">Keyword or category</label><input class="input" id="pq" value="kitchen gadgets"></div>
+              <div class="field"><label for="pminp">Min price ($)</label><input class="input num" id="pminp" type="number" value="15"></div>
+              <div class="field"><label for="pmaxr">Max reviews</label><input class="input num" id="pmaxr" type="number" value="1500"></div>
+              <div class="field"><label for="pmins">Min monthly sales</label><input class="input num" id="pmins" type="number" value="300"></div>
+              <button class="btn primary" id="pgo" type="button">Find products</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Product</th><th class="r"><button data-sort="price">Price</button></th><th class="r"><button data-sort="sales">Est. sales/mo</button></th><th class="r"><button data-sort="rev">Revenue/mo</button></th><th class="r"><button data-sort="bsr">BSR</button></th><th class="r"><button data-sort="reviews">Reviews</button></th><th class="r"><button data-sort="score">Opportunity</button></th><th></th></tr></thead>
+              <tbody id="ptable"></tbody>
+            </table></div>
+            <p class="muted small" id="pcount"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- KEYWORDS -->
+      <section data-section="keywords" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Keyword Research</h1><p>Start from a seed keyword or a competitor ASIN. Send the keywords you pick straight to your listing or a new PPC campaign.</p></div><span class="sample">Sample data</span></div>
+          <div class="tabs" role="tablist" aria-label="Keyword mode">
+            <button role="tab" aria-selected="true" data-kmode="seed">By keyword</button>
+            <button role="tab" aria-selected="false" data-kmode="asin">Reverse ASIN</button>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div class="field"><label for="kq" id="kqlabel">Seed keyword</label><input class="input" id="kq" value="garlic press"></div>
+              <button class="btn primary" id="kgo" type="button">Find keywords</button>
+            </div>
+            <div class="table-wrap"><table>
+              <thead><tr><th><input type="checkbox" id="kall" aria-label="Select all keywords"></th><th>Keyword</th><th class="r">Search rank</th><th class="r">Est. searches/mo</th><th class="r">Suggested bid</th><th>Competition</th><th>Relevance</th></tr></thead>
+              <tbody id="ktable"></tbody>
+            </table></div>
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <span class="muted small" id="ksel">0 selected</span>
+              <div class="row"><button class="btn" type="button" data-toast="Keywords added to your listing draft">Add to listing</button><button class="btn primary" type="button" data-toast="Draft exact-match campaign created with selected keywords">Create PPC campaign</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LISTING AUDIT -->
+      <section data-section="listing" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Listing Audit</h1><p>Enter any ASIN. Ecomify AI checks title, bullets, images, A+ and reviews, then writes an improved version.</p></div><span class="sample">Sample data</span></div>
+          <div class="panel">
+            <div class="row">
+              <div class="field"><label for="asin">ASIN or Amazon URL</label><input class="input mono" id="asin" value="B0SAMPLE01"></div>
+              <div class="field"><label for="mainkw">Main keyword</label><input class="input" id="mainkw" value="garlic press"></div>
+              <button class="btn primary" id="lgo" type="button">Run audit</button>
+            </div>
+          </div>
+          <div class="split">
+            <div class="panel">
+              <div class="panel-head"><h2>Fixes, most important first</h2><span class="pill bad">3 high</span></div>
+              <ul class="list" id="lfixes"></ul>
+            </div>
+            <div class="stack" style="gap:16px">
+              <div class="panel" style="flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap">
+                <div class="ring" id="lring" style="--p:62"><div><div><b class="num" id="lscore">62</b><span>of 100</span></div></div></div>
+                <div class="stack" style="gap:6px;min-width:0;flex:1">
+                  <h2>Listing score</h2>
+                  <span class="muted small">Stainless Steel Garlic Press, Rust Proof</span>
+                  <span class="small">Rating <b>4.2★</b> · <b class="num">318</b> reviews · <b>5</b> images</span>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h2>AI-written title</h2><span class="pill brand">New</span></div>
+                <p class="small"><span class="muted">Before:</span> Stainless Steel Kitchen Tool Rust Proof Easy Clean Premium Quality</p>
+                <p class="small"><span class="muted">After:</span> <b>Garlic Press Stainless Steel</b>, Heavy Duty Garlic Mincer &amp; Crusher with Peeler, Rust Proof, Dishwasher Safe, Easy Squeeze Kitchen Gadget</p>
+                <div class="row"><button class="btn small" type="button" data-toast="Copied to clipboard">Copy</button><button class="btn primary small" type="button" data-toast="Sent to Amazon for review (demo)">Update on Amazon</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PPC AUDIT -->
+      <section data-section="ppc" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>PPC Audit</h1><p>Upload your Sponsored Products search term report, or connect Amazon Ads for automatic weekly audits.</p></div><span class="sample">Sample report</span></div>
+          <div class="grid g2">
+            <div class="drop loaded" id="drop">
+              <b>Sponsored_Products_Search_term_report.xlsx</b>
+              <span class="muted small">Sample loaded · 30 days · 412 search terms</span>
+              <label class="btn small" for="ppcFile">Upload your own report</label>
+              <input type="file" id="ppcFile" accept=".csv,.xlsx" hidden>
+            </div>
+            <div class="panel">
+              <div class="row">
+                <div class="field"><label for="tacos">Target ACoS (%)</label><input class="input num" id="tacos" type="number" value="25"></div>
+                <div class="field"><label for="minspend">Flag terms with no orders after ($)</label><input class="input num" id="minspend" type="number" value="15"></div>
+              </div>
+              <button class="btn primary" id="ppcgo" type="button">Re-run audit</button>
+            </div>
+          </div>
+          <div class="grid g4" id="ppckpis"></div>
+          <div class="grid g2">
+            <div class="panel">
+              <div class="panel-head"><div><h2>Wasted spend → negatives</h2><p>Spend with zero orders.</p></div><span class="pill bad" id="wastePill"></span></div>
+              <div class="table-wrap"><table><thead><tr><th><input type="checkbox" checked aria-label="Select all negatives" id="negall"></th><th>Search term</th><th class="r">Clicks</th><th class="r">Spend</th></tr></thead><tbody id="negs"></tbody></table></div>
+              <button class="btn primary" type="button" data-toast="Negative exact keywords queued for approval in Amazon Ads (demo)">Add as negative exact</button>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Winners → exact match</h2><p>Converting below your target ACoS.</p></div><span class="pill good" id="winPill"></span></div>
+              <div class="table-wrap"><table><thead><tr><th><input type="checkbox" checked aria-label="Select all winners" id="winall"></th><th>Search term</th><th class="r">Orders</th><th class="r">ACoS</th></tr></thead><tbody id="wins"></tbody></table></div>
+              <button class="btn primary" type="button" data-toast="Exact-match campaign drafted with winning terms (demo)">Harvest to exact campaign</button>
+            </div>
+          </div>
+          <div class="cta-band"><div><b>Want Team Ecomify to manage this every week?</b><p>Our PPC team runs these audits and bid changes for you.</p></div><a class="btn primary" href="#assistant" data-ask="I want Team Ecomify to manage my PPC">Talk to the team</a></div>
+        </div>
+      </section>
+
+      <!-- PROFIT -->
+      <section data-section="profit" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Profit Calculator</h1><p>See your real profit per unit after Amazon fees and ads, and the break-even ACoS for your campaigns.</p></div></div>
+          <div class="split">
+            <div class="panel">
+              <div class="grid g2">
+                <div class="field"><label for="fprice">Selling price ($)</label><input class="input num" id="fprice" type="number" step="0.01" value="29.99"></div>
+                <div class="field"><label for="fcost">Product cost ($)</label><input class="input num" id="fcost" type="number" step="0.01" value="6.00"></div>
+                <div class="field"><label for="fship">Shipping to Amazon per unit ($)</label><input class="input num" id="fship" type="number" step="0.01" value="1.50"></div>
+                <div class="field"><label for="ffba">FBA fulfillment fee ($)</label><input class="input num" id="ffba" type="number" step="0.01" value="4.00"></div>
+                <div class="field"><label for="fref">Referral fee (%)</label><input class="input num" id="fref" type="number" step="0.1" value="15"></div>
+                <div class="field"><label for="fstore">Storage &amp; other per unit ($)</label><input class="input num" id="fstore" type="number" step="0.01" value="0.50"></div>
+                <div class="field"><label for="fads">Ad spend per unit sold ($)</label><input class="input num" id="fads" type="number" step="0.01" value="4.00"></div>
+                <div class="field"><label for="funits">Units per month</label><input class="input num" id="funits" type="number" value="600"></div>
+              </div>
+            </div>
+            <div class="stack" style="gap:16px">
+              <div class="grid g2">
+                <div class="kpi"><span class="label">Profit / unit</span><span class="value num" id="oprofit">–</span></div>
+                <div class="kpi"><span class="label">Margin</span><span class="value num" id="omargin">–</span></div>
+                <div class="kpi"><span class="label">Break-even ACoS</span><span class="value num" id="obe">–</span></div>
+                <div class="kpi"><span class="label">Profit / month</span><span class="value num" id="omonth">–</span></div>
+              </div>
+              <div class="panel"><h2>Where each dollar goes</h2><div id="bars" class="stack" style="gap:8px"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONNECTIONS -->
+      <section data-section="connect" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Connections</h1><p>Connect your Amazon accounts so audits run on your real data. You approve every change before it is made.</p></div></div>
+          <div class="grid g3">
+            <div class="panel connect">
+              <div class="status-line"><span class="logo-tile" style="background:#232F3E">SC</span><div><h3>Amazon Seller Central</h3><span class="muted small">Sales, inventory, listings, fees, Brand Analytics</span></div></div>
+              <span class="pill warn">Not connected</span>
+              <button class="btn primary" type="button" data-toast="Opens Amazon's secure sign-in (Selling Partner API)">Connect Seller Central</button>
+            </div>
+            <div class="panel connect">
+              <div class="status-line"><span class="logo-tile" style="background:#FF9900;color:#232F3E">Ads</span><div><h3>Amazon Ads</h3><span class="muted small">Campaigns, search terms, bids, keyword suggestions</span></div></div>
+              <span class="pill warn">Not connected</span>
+              <button class="btn primary" type="button" data-toast="Opens Amazon Ads sign-in (Login with Amazon)">Connect Amazon Ads</button>
+            </div>
+            <div class="panel connect">
+              <div class="status-line"><span class="logo-tile" style="background:var(--brand);color:#06281E">AI</span><div><h3>Claude &amp; ChatGPT</h3><span class="muted small">Use Ecomify AI tools inside your AI chat</span></div></div>
+              <span class="pill good">Available</span>
+              <div class="copybox"><code id="mcpurl">https://mcp.teamecomify.com/mcp</code><button class="btn small" type="button" id="copyMcp">Copy</button></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>What we can and cannot do</h2>
+            <div class="grid g2 small">
+              <ul class="list"><li>✔ Read your sales, ads and listing data to find problems</li><li>✔ Suggest fixes ranked by dollar impact</li><li>✔ Apply bids, negatives and listing edits only after you click Approve</li></ul>
+              <ul class="list"><li>✖ We never change prices or inventory without asking</li><li>✖ We never share your data with other sellers</li><li>✖ Disconnect any time from this page</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANS -->
+      <section data-section="plans" hidden>
+        <div class="stack" style="gap:16px">
+          <div class="view-head"><div><h1>Plans</h1><p>Start free. Upgrade when Ecomify AI is saving you more than it costs.</p></div><span class="sample">Draft pricing</span></div>
+          <div class="grid g3">
+            <div class="panel"><h2>Free</h2><p class="value num" style="font-family:var(--font-display);font-size:1.8rem">$0</p><ul class="list small"><li>3 audits per month</li><li>Keyword research (20 results)</li><li>Profit calculator</li><li>AI connector for Claude &amp; ChatGPT</li></ul><span class="pill brand">Current plan</span></div>
+            <div class="panel" style="border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)"><h2>Pro</h2><p class="num" style="font-family:var(--font-display);font-size:1.8rem">$39<span class="muted small">/mo</span></p><ul class="list small"><li>Unlimited audits</li><li>Connect Seller Central &amp; Amazon Ads</li><li>One-click fixes with approval</li><li>Full product &amp; keyword research</li><li>Weekly email report</li></ul><button class="btn primary" type="button" data-toast="Checkout coming soon">Start 7-day trial</button></div>
+            <div class="panel"><h2>Agency</h2><p class="num" style="font-family:var(--font-display);font-size:1.8rem">$99<span class="muted small">/mo</span></p><ul class="list small"><li>Up to 10 brands</li><li>White-label PDF reports</li><li>Team seats</li><li>Priority support</li></ul><button class="btn" type="button" data-toast="Checkout coming soon">Choose Agency</button></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  const $ = (s, el=document) => el.querySelector(s);
+  const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  const fmt2 = n => (n<0?'-$':'$') + Math.abs(n).toFixed(2);
+  const pct = n => n.toFixed(1) + '%';
+
+  /* ---------- routing ---------- */
+  const views = $$('[data-section]').map(s => s.dataset.section);
+  function show(){
+    const v = (location.hash||'').slice(1);
+    const view = views.includes(v) ? v : 'dashboard';
+    $$('[data-section]').forEach(s => s.hidden = s.dataset.section !== view);
+    $$('#nav a').forEach(a => { if (a.dataset.view===view) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+    closeMenu();
+    window.scrollTo({top:0});
+  }
+  window.addEventListener('hashchange', show);
+
+  /* ---------- mobile menu ---------- */
+  const rail = $('#rail'), menuBtn = $('#menuBtn'); let scrim=null;
+  function closeMenu(){ rail.classList.remove('open'); menuBtn.setAttribute('aria-expanded','false'); if(scrim){scrim.remove();scrim=null;} }
+  menuBtn.addEventListener('click', () => {
+    if (rail.classList.contains('open')) return closeMenu();
+    rail.classList.add('open'); menuBtn.setAttribute('aria-expanded','true');
+    scrim = document.createElement('div'); scrim.className='scrim'; scrim.addEventListener('click', closeMenu); document.body.appendChild(scrim);
+  });
+
+  /* ---------- toast ---------- */
+  const toast = $('#toast'); let tt;
+  function say(msg){ toast.textContent = msg; toast.hidden = false; clearTimeout(tt); tt = setTimeout(()=> toast.hidden = true, 2600); }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-toast]'); if (b) say(b.dataset.toast); });
+
+  /* ---------- product research ---------- */
+  const colors = ['#9BE3CD','#F6C98B','#B9C9F5','#F3A9A1','#C7E39B','#E6B8F0','#9FD6F0','#F0DE9B','#B5E8D7','#F5B8C8'];
+  const products = [
+    {n:'Silicone Garlic Peeler Tube, 3-Pack', c:'Kitchen', price:12.99, sales:2140, bsr:1840, reviews:420, rating:4.4},
+    {n:'Adjustable Mandoline Slicer with Guard', c:'Kitchen', price:27.99, sales:1310, bsr:3920, reviews:980, rating:4.3},
+    {n:'Herb Stripper & Scissors Set', c:'Kitchen', price:16.49, sales:860, bsr:7410, reviews:210, rating:4.1},
+    {n:'Electric Milk Frother, Rechargeable', c:'Kitchen', price:24.99, sales:3020, bsr:980, reviews:5400, rating:4.5},
+    {n:'Bamboo Utensil Holder with Drainer', c:'Home', price:21.99, sales:640, bsr:11200, reviews:150, rating:4.0},
+    {n:'Stainless Steel Lemon Squeezer, Heavy Duty', c:'Kitchen', price:18.99, sales:1180, bsr:4880, reviews:760, rating:4.6},
+    {n:'Avocado Saver Containers, 4-Pack', c:'Kitchen', price:15.99, sales:520, bsr:14800, reviews:95, rating:3.9},
+    {n:'Magnetic Knife Strip, 16 inch', c:'Home', price:22.49, sales:970, bsr:6320, reviews:1320, rating:4.5},
+    {n:'Pour-Over Coffee Stand Set', c:'Kitchen', price:34.99, sales:410, bsr:18900, reviews:240, rating:4.2},
+    {n:'Reusable Silicone Baking Mats, 3-Pack', c:'Kitchen', price:17.99, sales:2600, bsr:1420, reviews:8800, rating:4.7}
+  ].map((p,i)=>({...p, rev:p.price*p.sales, color:colors[i%colors.length],
+    score: Math.max(5, Math.min(98, Math.round(40 + Math.log10(p.sales)*12 - Math.log10(p.reviews+10)*14 + (p.price>=15&&p.price<=45?12:0) + (p.rating<4.3?8:0))))}));
+  let psort = {k:'score', d:-1};
+  function scoreClass(s){ return s>=70?'good':s>=50?'warn':'bad'; }
+  function renderProducts(){
+    const minp = +$('#pminp').value||0, maxr = +$('#pmaxr').value||1e9, mins = +$('#pmins').value||0;
+    const rows = products.filter(p => p.price>=minp && p.reviews<=maxr && p.sales>=mins)
+      .sort((a,b)=> (a[psort.k]-b[psort.k])*psort.d);
+    $('#ptable').innerHTML = rows.map(p => `<tr>
+      <td><div class="prod"><span class="thumb" style="background:${p.color}">${p.n.split(' ').slice(0,2).map(w=>w[0]).join('')}</span><div><b>${p.n}</b><div class="muted small">${p.c} · ${p.rating}★</div></div></div></td>
+      <td class="r num">${fmt2(p.price)}</td><td class="r num">${p.sales.toLocaleString()}</td><td class="r num">${fmt(p.rev)}</td>
+      <td class="r num">#${p.bsr.toLocaleString()}</td><td class="r num">${p.reviews.toLocaleString()}</td>
+      <td class="r"><span class="score pill ${scoreClass(p.score)}">${p.score}</span></td>
+      <td><button class="btn small" type="button" data-toast="Saved to your product shortlist">Save</button></td></tr>`).join('') ||
+      `<tr><td colspan="8" class="muted">No products match these filters. Try a higher max reviews or a lower minimum sales.</td></tr>`;
+    $('#pcount').textContent = `${rows.length} of ${products.length} products shown · Sales are estimates from Best Sellers Rank.`;
+  }
+  $$('[data-sort]').forEach(b => b.addEventListener('click', () => { const k=b.dataset.sort; psort = {k, d: psort.k===k ? -psort.d : -1}; renderProducts(); }));
+  $('#pgo').addEventListener('click', () => { renderProducts(); say('Found products for "' + $('#pq').value + '"'); });
+  ['#pminp','#pmaxr','#pmins'].forEach(s => $(s).addEventListener('input', renderProducts));
+
+  /* ---------- keywords ---------- */
+  const kwSeed = [
+    ['garlic press',1820,61200,1.42,'High','Exact'],['garlic mincer',5410,22800,1.05,'Medium','Exact'],['garlic crusher',7930,15100,0.98,'Medium','Exact'],
+    ['garlic press stainless steel',9120,12400,1.21,'High','Exact'],['garlic chopper',11800,9700,0.84,'Low','High'],['garlic press rocker',24900,4100,0.72,'Low','High'],
+    ['garlic peeler',13200,8600,0.66,'Low','Medium'],['ginger garlic press',31500,2900,0.61,'Low','High'],['heavy duty garlic press',27400,3400,0.93,'Medium','Exact'],
+    ['garlic mincer tool',19800,5200,0.77,'Low','High'],['kitchen gadgets',420,240000,1.88,'High','Low'],['dishwasher safe garlic press',36100,2200,0.69,'Low','Exact']
+  ];
+  const kwAsin = [
+    ['garlic press',1820,61200,1.42,'High','Rank #4'],['garlic mincer',5410,22800,1.05,'Medium','Rank #2'],['garlic crusher',7930,15100,0.98,'Medium','Rank #7'],
+    ['stainless garlic press',15400,6800,1.12,'Medium','Rank #1'],['garlic press with peeler',22300,4300,0.81,'Low','Rank #3'],['garlic squeezer',29800,3100,0.64,'Low','Rank #11'],
+    ['best garlic press',33200,2600,1.30,'High','Rank #9'],['garlic press dishwasher safe',36100,2200,0.69,'Low','Rank #5']
+  ];
+  let kmode='seed';
+  function compPill(c){ return `<span class="pill ${c==='Low'?'good':c==='Medium'?'warn':'bad'}">${c}</span>`; }
+  function renderKw(){
+    const rows = kmode==='seed'?kwSeed:kwAsin;
+    $('#ktable').innerHTML = rows.map((r,i)=>`<tr><td><input type="checkbox" class="kchk" id="kw${i}" aria-label="Select ${r[0]}"></td><td><b>${r[0]}</b></td>
+      <td class="r num">#${r[1].toLocaleString()}</td><td class="r num">${r[2].toLocaleString()}</td><td class="r num">${fmt2(r[3])}</td><td>${compPill(r[4])}</td>
+      <td><span class="pill brand">${r[5]}</span></td></tr>`).join('');
+    $('#kall').checked=false; updSel();
+  }
+  function updSel(){ const n = $$('.kchk:checked').length; $('#ksel').textContent = n + ' selected'; }
+  $('#ktable').addEventListener('change', updSel);
+  $('#kall').addEventListener('change', e => { $$('.kchk').forEach(c=>c.checked=e.target.checked); updSel(); });
+  $$('[data-kmode]').forEach(b => b.addEventListener('click', () => {
+    kmode=b.dataset.kmode; $$('[data-kmode]').forEach(x=>x.setAttribute('aria-selected', x===b));
+    $('#kqlabel').textContent = kmode==='seed' ? 'Seed keyword' : 'Competitor ASIN';
+    $('#kq').value = kmode==='seed' ? 'garlic press' : 'B0COMPET42'; $('#kq').classList.toggle('mono', kmode!=='seed'); renderKw();
+  }));
+  $('#kgo').addEventListener('click', () => { renderKw(); say('Keywords found for "' + $('#kq').value + '"'); });
+
+  /* ---------- listing audit ---------- */
+  const lfixes = [
+    ['high','Main keyword missing from the first 80 characters of the title','Shoppers on mobile only see the start of the title. Put "garlic press" first.','+$420/mo'],
+    ['high','Only 5 images (top sellers use 7–9)','Add an infographic, a size comparison and a lifestyle image in a real kitchen.','+$310/mo'],
+    ['high','Rating 4.2★ is below the 4.4★ category average','23% of negative reviews mention "hard to clean". Show the cleaning brush in images and bullets.','+$280/mo'],
+    ['med','Bullets 3 and 5 are under 120 characters','Expand them with benefits and secondary keywords like "garlic mincer" and "crusher".','+$90/mo'],
+    ['low','No product video','Brand Registered sellers can add one; it usually lifts conversion.','+$60/mo']
+  ];
+  function renderListing(){
+    $('#lfixes').innerHTML = lfixes.map(f=>`<li class="fix"><span class="sev ${f[0]}"></span><div><b>${f[1]}</b><p>${f[2]}</p></div><span class="impact up">${f[3]}</span></li>`).join('');
+  }
+  $('#lgo').addEventListener('click', () => { const s = 55 + Math.floor(Math.random()*15); $('#lscore').textContent=s; $('#lring').style.setProperty('--p', s); say('Audit complete for ' + $('#asin').value.trim()); });
+
+  /* ---------- PPC audit ---------- */
+  const terms = [
+    ['garlic press',212,318.40,24,960.00],['garlic mincer',140,176.20,15,598.50],['garlic crusher',96,121.80,9,359.10],['stainless garlic press',74,88.30,8,319.20],
+    ['garlic press rocker',51,58.10,6,239.40],['ginger grater',63,71.40,0,0],['potato masher',48,55.20,0,0],['kitchen tools set',39,47.90,0,0],['lemon squeezer',35,38.60,1,39.90],
+    ['garlic keeper',31,33.10,0,0],['mortar and pestle',28,36.40,0,0],['b0competxx',26,29.90,0,0],['cheap kitchen gadgets',24,22.70,0,0],['nut chopper',19,21.30,0,0],
+    ['garlic chopper',44,49.50,5,199.50],['onion chopper',37,41.20,1,39.90],['zester',22,19.80,0,0],['heavy duty garlic press',33,40.10,4,159.60]
+  ];
+  function renderPPC(){
+    const target = +$('#tacos').value||25, minSpend = +$('#minspend').value||0;
+    const spend = terms.reduce((a,t)=>a+t[2],0), sales = terms.reduce((a,t)=>a+t[4],0), orders = terms.reduce((a,t)=>a+t[3],0), clicks = terms.reduce((a,t)=>a+t[1],0);
+    const negs = terms.filter(t=>t[3]===0 && t[2]>=minSpend).sort((a,b)=>b[2]-a[2]);
+    const wins = terms.filter(t=>t[3]>=4 && t[4]>0 && (t[2]/t[4]*100)<=target).sort((a,b)=>b[3]-a[3]);
+    const waste = negs.reduce((a,t)=>a+t[2],0); const acos = spend/sales*100;
+    $('#ppckpis').innerHTML = [
+      ['Ad spend', fmt(spend*30/30), ''],['ACoS', pct(acos), acos>target?'down':'up'],['Conversion', pct(orders/clicks*100), ''],['Wasted spend', fmt(waste), 'down']
+    ].map(k=>`<div class="kpi"><span class="label">${k[0]}</span><span class="value num ${k[2]}">${k[1]}</span></div>`).join('');
+    $('#negs').innerHTML = negs.map(t=>`<tr><td><input type="checkbox" checked aria-label="Select ${t[0]}"></td><td>${t[0]}</td><td class="r num">${t[1]}</td><td class="r num">${fmt2(t[2])}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No wasted terms at this threshold.</td></tr>';
+    $('#wins').innerHTML = wins.map(t=>`<tr><td><input type="checkbox" checked aria-label="Select ${t[0]}"></td><td>${t[0]}</td><td class="r num">${t[3]}</td><td class="r num">${pct(t[2]/t[4]*100)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No terms beat your target ACoS yet.</td></tr>';
+    $('#wastePill').textContent = negs.length + ' terms · ' + fmt(waste);
+    $('#winPill').textContent = wins.length + ' terms';
+  }
+  $('#ppcgo').addEventListener('click', () => { renderPPC(); say('PPC audit updated'); });
+  ['#tacos','#minspend'].forEach(s=>$(s).addEventListener('input', renderPPC));
+  $('#ppcFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) { $('#drop b').textContent = f.name; $('#drop span').textContent = 'Uploaded · the live version will audit this file'; say('Report received: ' + f.name); } });
+  $('#negall').addEventListener('change', e => $$('#negs input').forEach(c=>c.checked=e.target.checked));
+  $('#winall').addEventListener('change', e => $$('#wins input').forEach(c=>c.checked=e.target.checked));
+
+  /* ---------- profit ---------- */
+  function calcProfit(){
+    const v = id => parseFloat($(id).value)||0;
+    const price=v('#fprice'), cost=v('#fcost'), ship=v('#fship'), fba=v('#ffba'), ref=price*v('#fref')/100, store=v('#fstore'), ads=v('#fads'), units=v('#funits');
+    const pre = price - cost - ship - fba - ref - store; const profit = pre - ads;
+    $('#oprofit').textContent = fmt2(profit); $('#oprofit').style.color = profit>=0?'var(--good)':'var(--bad)';
+    $('#omargin').textContent = price ? pct(profit/price*100) : '–';
+    $('#obe').textContent = price ? pct(Math.max(0,pre/price*100)) : '–';
+    $('#omonth').textContent = fmt(profit*units);
+    const parts = [['Product cost',cost],['Shipping in',ship],['FBA fee',fba],['Referral fee',ref],['Storage & other',store],['Ads',ads],['Profit',Math.max(0,profit)]];
+    $('#bars').innerHTML = parts.map(p=>{ const w = price? Math.max(0,p[1]/price*100):0; return `<div><div class="row" style="justify-content:space-between;gap:8px"><span class="small">${p[0]}</span><span class="small num">${fmt2(p[1])} · ${w.toFixed(0)}%</span></div><div class="meter" style="background:var(--line)"><i style="width:${Math.min(100,w)}%;background:${p[0]==='Profit'?'var(--good)':'var(--brand)'}"></i></div></div>`; }).join('');
+  }
+  $$('#fprice,#fcost,#fship,#ffba,#fref,#fstore,#fads,#funits').forEach(i=>i.addEventListener('input', calcProfit));
+
+  /* ---------- connections ---------- */
+  $('#copyMcp').addEventListener('click', () => {
+    const t = $('#mcpurl').textContent;
+    try { navigator.clipboard.writeText(t).then(()=>say('Connector URL copied'), ()=>selectText()); } catch(e){ selectText(); }
+    function selectText(){ const r=document.createRange(); r.selectNodeContents($('#mcpurl')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); say('Press Ctrl/Cmd + C to copy'); }
+  });
+
+  /* ---------- assistant ---------- */
+  const msgs = $('#msgs');
+  const suggestions = ['Find keywords for a silicone garlic peeler','Why is my ACoS so high?','Find a kitchen product under 500 reviews','Book a free consultation with Team Ecomify'];
+  function add(role, text, tools){
+    const d = document.createElement('div'); d.className = 'msg ' + role;
+    if (tools && tools.length) { const u = document.createElement('div'); u.className='used'; u.innerHTML = tools.map(t=>`<span class="pill brand">Used: ${t}</span>`).join(''); d.appendChild(u); }
+    const p = document.createElement('div'); p.textContent = text; d.appendChild(p);
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  }
+  function reply(q){
+    const s = q.toLowerCase();
+    if (/keyword|search term/.test(s)) return [['Keyword Research','Reverse ASIN'],'I found 38 keywords for a silicone garlic peeler. The best 5 to start with:\n\n1. garlic peeler · ~8,600 searches/mo · low competition\n2. silicone garlic peeler · ~3,900/mo · low\n3. garlic peeler tube · ~2,700/mo · low\n4. garlic skin remover · ~1,800/mo · low\n5. garlic roller peeler · ~1,200/mo · low\n\nWant me to put these into your title and bullets, or create an exact-match PPC campaign with them?'];
+    if (/acos|ppc|ads|campaign/.test(s)) return [['PPC Audit'],'Your ACoS is 34.2% against a 25% target. Three things cause most of it:\n\n1. $1,120/mo on 14 search terms with zero orders, such as "ginger grater" and "potato masher".\n2. 9 targets above 60% ACoS with high bids.\n3. Your best terms run only in auto campaigns, so you cannot control their bids.\n\nIf you approve, I will add the 14 negatives and lower the 9 bids by 20–35%. Estimated saving: $1,980/mo.'];
+    if (/product|niche|sell/.test(s)) return [['Product Research'],'Here are 3 kitchen products with steady demand and fewer than 500 reviews on page 1:\n\n1. Silicone Garlic Peeler Tube · ~2,140 sales/mo · 420 reviews · opportunity 78\n2. Herb Stripper & Scissors Set · ~860 sales/mo · 210 reviews · opportunity 71\n3. Bamboo Utensil Holder · ~640 sales/mo · 150 reviews · opportunity 69\n\nShould I run a full listing audit on the top competitor for #1?'];
+    if (/consult|call|team|agency|manage|expert/.test(s)) return [['Team Ecomify'],'Happy to connect you with Team Ecomify\'s specialists. They will review your account for free and send a plan.\n\nShall I send your name, email and a summary of today\'s audit to the team? Nothing is shared until you say yes.'];
+    if (/suspend|deactivat|reinstat|appeal/.test(s)) return [['Account Health'],'Sorry to hear that. First, don\'t submit a quick appeal. Open Account Health and note the exact reason and the ASINs or orders flagged. Then gather invoices and documents.\n\nTeam Ecomify writes Plans of Action for suspensions every week. Want me to start a free case review?'];
+    if (/profit|fee|margin/.test(s)) return [['Profit Calculator'],'At $29.99 with your costs, you keep $9.49 per unit (31.6% margin) after ads. Your break-even ACoS is 45%, so any campaign above that loses money on ad-driven sales.'];
+    return [[],'I can find products and keywords, audit your listings and PPC, calculate profit, and connect you with Team Ecomify\'s experts. Try one of the suggestions below.'];
+  }
+  function ask(q){
+    if (!q.trim()) return;
+    add('user', q);
+    const t = document.createElement('div'); t.className='typing'; t.textContent='Ecomify AI is working…'; msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight;
+    setTimeout(()=>{ t.remove(); const [tools, text] = reply(q); add('ai', text, tools); }, 700);
+  }
+  $('#suggest').innerHTML = suggestions.map(s=>`<button class="chip" type="button">${s}</button>`).join('');
+  $('#suggest').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) ask(b.textContent); });
+  $('#composer').addEventListener('submit', e => { e.preventDefault(); const i=$('#chatInput'); ask(i.value); i.value=''; });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-ask]'); if (a) { setTimeout(()=>ask(a.dataset.ask), 50); } });
+  add('ai', 'Hi Muaz, I am Ecomify AI. Ask me anything about your Amazon business, or pick a suggestion below.');
+
+  /* ---------- global search ---------- */
+  $('#globalSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return; const q = e.target.value.trim(); if (!q) return;
+    if (/^B0[A-Z0-9]{8}$/i.test(q)) { $('#asin').value = q.toUpperCase(); location.hash = 'listing'; }
+    else { $('#kq').value = q; location.hash = 'keywords'; renderKw(); }
+  });
+
+  renderProducts(); renderKw(); renderListing(); renderPPC(); calcProfit(); show();
+})();
+</script>
