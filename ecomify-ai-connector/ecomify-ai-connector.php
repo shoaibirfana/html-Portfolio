@@ -387,6 +387,18 @@ final class Ecomify_AI_Connector {
 		);
 	}
 
+	/**
+	 * Public entry point so other Team Ecomify plugins (the Ecomify AI app) can reuse these tools.
+	 * Returns array{text:string, is_error:bool}.
+	 */
+	public static function run_tool( $name, array $args ) {
+		$r = self::call_tool( (string) $name, $args );
+		return array(
+			'text'     => (string) ( $r['content'][0]['text'] ?? '' ),
+			'is_error' => ! empty( $r['isError'] ),
+		);
+	}
+
 	private static function call_tool( $name, array $args ) {
 		try {
 			switch ( $name ) {

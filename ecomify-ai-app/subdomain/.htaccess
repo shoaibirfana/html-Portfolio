@@ -1,0 +1,7 @@
+Options -Indexes
+RewriteEngine On
+# Pass the Authorization header through to PHP (needed on some Apache setups).
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L,QSA]
