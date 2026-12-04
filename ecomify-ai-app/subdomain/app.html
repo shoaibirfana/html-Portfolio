@@ -1039,7 +1039,7 @@ textarea.input{resize:vertical;font:inherit}
 /* Ecomify AI — live API layer. Replaces the prototype's demo handlers with real calls to /api. */
 (function(){
   const UI = window.EcomifyUI; const { $, $$, say, add, msgs, fmt, fmt2, pct, setPanel } = UI;
-  const API = (location.origin.startsWith('http') ? '' : 'https://app.teamecomify.com') + '/api';
+  const API = (location.pathname.replace(/\/(index\.html)?$/, '').replace(/\/api$/, '')) + '/api'; // /api on the subdomain, /app/api on the main site
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let token = null; try { token = localStorage.getItem('ecomify_token'); } catch(e){}
   let me = null;

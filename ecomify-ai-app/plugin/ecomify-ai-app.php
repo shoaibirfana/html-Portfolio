@@ -20,6 +20,35 @@ foreach ( array( 'settings', 'report-reader', 'ppc-audit', 'xlsx-writer', 'amazo
 
 Ecomify_App_Settings::init();
 
+/**
+ * Serve the app from the main site too (https://teamecomify.com/app/), so no
+ * subdomain is needed: /app → app.html, /app/api/* → the JSON API.
+ */
+add_action( 'init', function () {
+	$path = (string) parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH );
+	$home = rtrim( (string) parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+	if ( $home && 0 === strpos( $path, $home ) ) {
+		$path = substr( $path, strlen( $home ) );
+	}
+	if ( ! preg_match( '#^/app(/.*)?$#', $path, $m ) ) {
+		return;
+	}
+	$rest = $m[1] ?? '';
+	if ( '' === $rest ) {
+		wp_redirect( home_url( '/app/' ), 301 );
+		exit;
+	}
+	if ( 0 === strpos( $rest, '/api' ) ) {
+		Ecomify_App_API::serve( strtoupper( $_SERVER['REQUEST_METHOD'] ?? 'GET' ), $rest );
+	}
+	if ( '/' === $rest || '/index.html' === $rest ) {
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		readfile( __DIR__ . '/public/app.html' );
+		exit;
+	}
+}, 0 );
+
 /** Called by the subdomain's index.php for every /api/* request. */
 function ecomify_app_serve_api(): void {
 	$path = (string) parse_url( $_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH );

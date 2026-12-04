@@ -95,4 +95,6 @@ sub("\n})();\n</script>",
 
 out = root / 'subdomain' / 'app.html'
 out.write_text(src)
+(root / 'plugin' / 'public').mkdir(exist_ok=True)
+(root / 'plugin' / 'public' / 'app.html').write_text(src)
 print('wrote', out, len(src), 'bytes')

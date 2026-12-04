@@ -13,7 +13,7 @@ class Ecomify_App_Settings {
 
 	/** key => [label, secret?, help] */
 	const FIELDS = array(
-		'app_url'                   => array( 'App URL', false, 'Where the app is served, e.g. https://app.teamecomify.com' ),
+		'app_url'                   => array( 'App URL', false, 'Where the app is served. Default: this site + /app. Use https://app.teamecomify.com once the subdomain exists.' ),
 		'anthropic_api_key'         => array( 'Anthropic API key', true, 'From console.anthropic.com → API keys. Powers the AI assistant.' ),
 		'claude_model'              => array( 'Claude model', false, 'Default: claude-opus-5-5' ),
 		'daily_ai_limit'            => array( 'Free AI messages per user per day', false, 'Default: 30' ),
@@ -52,7 +52,7 @@ class Ecomify_App_Settings {
 	}
 
 	public static function app_url(): string {
-		return self::get( 'app_url' ) ?: 'https://app.teamecomify.com';
+		return self::get( 'app_url' ) ?: home_url( '/app' );
 	}
 
 	/* ---------------- Crypto ---------------- */
