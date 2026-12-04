@@ -49,6 +49,14 @@ sub('<span class="pill warn">Not connected</span>\n        <button class="btn pr
 sub('<span class="pill warn">Not connected</span>\n        <button class="btn primary" type="button" data-toast="Opens Login with Amazon to approve Amazon Ads access">Connect Amazon Ads</button>',
     '<span class="pill warn" id="adsPill">Not connected</span>\n        <button class="btn primary" type="button" id="connectAds">Connect Amazon Ads</button>')
 
+
+# ---- Launch 1: research tools are a preview (sample data) on the live site
+banner = lambda tool, eta: f'<div class="panel" style="border-color:var(--warn);background:var(--warn-soft)"><b>Preview with sample data.</b> {tool} launches in the next release ({eta}). Everything else in the app runs on your real data today. Want a heads-up? <a href="#assistant" data-ask="Tell me when {tool.lower()} goes live">Ask the assistant</a>.</div>\n    '
+sub('<div class="view-head"><div><h1>Product Research</h1><p>Find products with real demand and beatable competition. Describe what you want, or set the filters yourself.</p></div><span class="sample">Sample data</span></div>',
+    '<div class="view-head"><div><h1>Product Research</h1><p>Find products with real demand and beatable competition. Describe what you want, or set the filters yourself.</p></div><span class="sample">Coming soon · sample data</span></div>\n    ' + banner('Product Research', 'Phase 3'))
+sub('<div class="view-head"><div><h1>Keyword Research</h1><p>Find the keywords shoppers really use, see which ones competitors win, and send your picks to a listing or a PPC campaign.</p></div><span class="sample">Sample data</span></div>',
+    '<div class="view-head"><div><h1>Keyword Research</h1><p>Find the keywords shoppers really use, see which ones competitors win, and send your picks to a listing or a PPC campaign.</p></div><span class="sample">Coming soon · sample data</span></div>\n    ' + banner('Keyword Research', 'Phase 3'))
+
 # ---- auth modal + live script
 modal = '''
 <div class="modal" id="authModal" hidden>
