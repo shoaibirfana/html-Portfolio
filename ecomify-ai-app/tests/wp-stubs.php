@@ -100,3 +100,4 @@ function update_post_meta( ...$a ) { return true; }
 function do_action( ...$a ) {}
 function get_post_meta( $p, $k = '', $s = false ) { return ''; }
 function wp_trim_words( $t, $n = 55, $m = '…' ) { $w = preg_split( '/\s+/', trim( $t ) ); return count( $w ) > $n ? implode( ' ', array_slice( $w, 0, $n ) ) . $m : $t; }
+function wp_slash( $v ) { return $v; }

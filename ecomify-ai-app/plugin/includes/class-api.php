@@ -265,7 +265,7 @@ class Ecomify_App_API {
 		set_transient( 'ecomify_ppcdl_' . $id, $dl, DAY_IN_SECONDS );
 		$result['download_id'] = $id;
 		if ( self::$user ) {
-			update_user_meta( self::$user, 'ecomify_last_ppc_audit', wp_json_encode( $result ) );
+			update_user_meta( self::$user, 'ecomify_last_ppc_audit', wp_slash( wp_json_encode( $result ) ) );
 		}
 		return $result;
 	}
@@ -463,7 +463,7 @@ class Ecomify_App_API {
 		$id     = bin2hex( random_bytes( 12 ) );
 		set_transient( 'ecomify_ppcdl_' . $id, array( 'negatives' => $result['negatives'], 'harvest' => $result['harvest'], 'bids' => $result['bids'], 'bulk' => null, 'owner' => $uid ), DAY_IN_SECONDS );
 		$result['download_id'] = $id;
-		update_user_meta( $uid, 'ecomify_last_ppc_audit', wp_json_encode( $result ) );
+		update_user_meta( $uid, 'ecomify_last_ppc_audit', wp_slash( wp_json_encode( $result ) ) );
 		return array( 'status' => 'COMPLETED', 'audit' => $result );
 	}
 
