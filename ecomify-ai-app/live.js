@@ -184,7 +184,14 @@
   }
 
   /* ---------- boot ---------- */
-  window.EcomifyLive = { ask, listing, ppcFiles, ppcRun, hasFiles: () => files.length > 0, fees };
-  renderFiles(); renderUser(); renderConnections(null);
-  (async () => { if (!token) return loadDashboard(); try { me = (await api('/auth/me')).user; renderUser(); renderConnections(me.amazon); } catch(e){ me = null; renderUser(); } loadDashboard(); })();
+  (async () => {
+    // Demo mode when no backend answers (e.g. the preview artifact): keep the prototype's sample behaviour.
+    let health = null; try { health = await api('/health'); } catch (e) {}
+    if (!health || !health.ok) { $('#authBtn').textContent = 'Demo'; $('#authBtn').onclick = () => say('Preview with sample data. The live app at teamecomify.com/app saves your audits and connects Amazon.'); say('Preview mode: sample data, no account needed.'); return; }
+    window.EcomifyLive = { ask, listing, ppcFiles, ppcRun, hasFiles: () => files.length > 0, fees };
+    renderFiles(); renderUser(); renderConnections(null);
+    if (!token) return loadDashboard();
+    try { me = (await api('/auth/me')).user; renderUser(); renderConnections(me.amazon); } catch(e){ me = null; renderUser(); }
+    loadDashboard();
+  })();
 })();
